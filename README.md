@@ -8,11 +8,6 @@ ttyd-ng is a command-line tool for sharing terminal over the web, forked from
 [tsl0922/ttyd](https://github.com/tsl0922/ttyd). The executable is named `ttyd`
 for compatibility with existing scripts and services.
 
-Install binaries or container images from
-[Lanjelin/ttyd-ng](https://github.com/Lanjelin/ttyd-ng) to use features such as
-custom font loading. Upstream releases and distribution packages may not include
-these features.
-
 - [Command and client-option reference](man/ttyd.man.md)
 - [Build guide](docs/building.md)
 - [Current compatibility and known risks](MODERNIZATION.md)
@@ -24,6 +19,8 @@ terminal resizing.
 
 # Features
 
+- Load [custom terminal fonts](#custom-terminal-font) from local files or URLs
+- Install a [mobile PWA](#mobile-installed-app) with extra keys, touch copy/paste and swipe scrolling
 - Built on top of [libuv](https://libuv.org) and [WebGL2](https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API) for speed
 - Fully-featured terminal with [CJK](https://en.wikipedia.org/wiki/CJK_characters) and IME support
 - [ZMODEM](https://en.wikipedia.org/wiki/ZMODEM) ([lrzsz](https://ohse.de/uwe/software/lrzsz.html)) / [trzsz](https://trzsz.github.io) file transfer support
@@ -37,13 +34,9 @@ terminal resizing.
 
 ## Download binaries
 
-Download prebuilt binaries from the
-[ttyd-ng Releases page](https://github.com/Lanjelin/ttyd-ng/releases).
-
-1. Choose a release and read its notes.
-2. Download the binary matching your operating system and architecture, plus
-   that release's `SHA256SUMS`.
-3. Verify the checksum before installing or running the binary.
+Download binaries and `SHA256SUMS` from the
+[latest release](https://github.com/Lanjelin/ttyd-ng/releases/latest).
+Choose the asset for your platform:
 
 | Platform | Release asset |
 | --- | --- |
@@ -59,57 +52,46 @@ an asset. On macOS, [build from source](docs/building.md#native-build).
 
 ### Linux download and user-local installation
 
-The following example is for Linux x86-64. Replace `TAG` with the exact published
-tag from this repository's Releases page, including a leading `v` if present.
-For another Linux architecture, change `ASSET` using the table above.
+Install the latest Linux x86-64 release below. For another architecture, change
+`ASSET` using the table above.
 
 ```sh
-TAG='REPLACE_WITH_PUBLISHED_TAG'
 ASSET='ttyd.x86_64'
-URL="https://github.com/Lanjelin/ttyd-ng/releases/download/$TAG"
+URL='https://github.com/Lanjelin/ttyd-ng/releases/latest/download'
 mkdir -p ttyd-download &&
   cd ttyd-download &&
   curl --fail --location --output "$ASSET" "$URL/$ASSET" &&
   curl --fail --location --output SHA256SUMS "$URL/SHA256SUMS" &&
-  sha256sum --check --ignore-missing SHA256SUMS &&
+  awk -v asset="$ASSET" '$2 == asset' SHA256SUMS | sha256sum -c - &&
   mkdir -p "$HOME/.local/bin" &&
   install -m 0755 "$ASSET" "$HOME/.local/bin/ttyd"
 ```
 
-Run `"$HOME/.local/bin/ttyd" --version` to check the installed binary. Add
-`"$HOME/.local/bin"` to your `PATH` if needed. The checksum command uses GNU
-`sha256sum`; it checks the downloaded asset while ignoring other release
-assets that were not downloaded.
+Check with `"$HOME/.local/bin/ttyd" --version` and add `"$HOME/.local/bin"` to
+your `PATH` if needed.
 
-On Windows, download an x64 `.exe` and `SHA256SUMS` from the same release.
-Use PowerShell's `Get-FileHash .\ttyd.msvc.exe -Algorithm SHA256` (or the
-`ttyd.win32.exe` filename) and compare it with the corresponding checksum entry.
-Then run the executable directly or place it in a directory on your `PATH`.
+On Windows, download an x64 `.exe` and verify it against `SHA256SUMS` with
+PowerShell's `Get-FileHash -Algorithm SHA256`. Run it directly or add it to
+your `PATH`.
 
-Distribution and third-party packages named `ttyd` are not maintained by this
-project and may install a different version. Use the releases above to install
-ttyd-ng.
+Third-party packages named `ttyd` may contain upstream rather than this fork.
 
 ### Install with mise
 
-[mise](https://mise.jdx.dev/) can install the release binary directly from this
-repository. Add the following to your `mise.toml`, choosing your desired
-`version` and setting `matching` to the release asset for your platform:
+Use [mise](https://mise.jdx.dev/) to install and manage the release binary.
+Add this to `mise.toml`, adjusting `matching` for your platform:
 
 ```toml
 [tools]
 "github:Lanjelin/ttyd-ng" = { version = "latest", matching = "ttyd.x86_64", bin = "ttyd" }
 ```
 
-Then install and check the executable from the directory containing `mise.toml`:
+Then run:
 
 ```sh
 mise install
 mise exec -- ttyd --version
 ```
-
-This example selects the latest Linux x86-64 build. Use the release asset table
-above to choose another build.
 
 ### Container images
 
@@ -135,9 +117,8 @@ cmake --build build/native --parallel
 ./build/native/ttyd -i 127.0.0.1 -W bash
 ```
 
-The committed browser bundle allows native-only builds without Node.js. See the
-build guide for frontend rebuilds, Alpine-compatible static binaries, and local
-container images.
+The bundled frontend allows native builds without Node.js. See the
+[build guide](docs/building.md) for frontend and cross-build instructions.
 
 # Usage
 
@@ -151,9 +132,7 @@ Open `http://127.0.0.1:7681/`. Omit `-W` for a read-only terminal. Keep test
 shells on loopback; configure authentication and transport security before
 exposing a deployment.
 
-Use `ttyd --help` for options available in your build. The
-[manual](man/ttyd.man.md) is the authoritative detailed CLI and client-option
-reference; the installed equivalent is `man ttyd`.
+See `ttyd --help` or the [manual](man/ttyd.man.md) for CLI and client options.
 
 ## Optional client settings
 
@@ -168,25 +147,20 @@ See the [manual](man/ttyd.man.md#client-options) for more client options.
 
 ## Custom terminal font
 
-Serve one regular font file outside the executable, or have browsers fetch a
-font file directly:
+Use `--font` with a local font file or a direct font-file URL:
 
 ```sh
 ttyd -i 127.0.0.1 --font /srv/fonts/JetBrainsMonoNerdFont-Regular.woff2 -W bash
 ttyd -i 127.0.0.1 --font https://example.com/fonts/JetBrainsMonoNerdFont-Regular.woff2 -W bash
 ```
 
-[Nerd Fonts WOFF2](https://nick2bad4u.github.io/nerd-fonts-woff2/) is a possible
-third-party source of CDN-hosted webfonts. Choose a regular monospace font and
-copy its direct `.woff2` CDN URL into `--font`; the font browser's page URL is
-not a font-file URL.
+Choose a regular monospace font, such as a
+[Nerd Font](https://nick2bad4u.github.io/nerd-fonts-woff2/). Loaded fonts are
+selected automatically. Remote URLs must point to a font file, not a stylesheet,
+and allow browser access.
 
-Local fonts use the terminal's HTTP authentication and base path; their
-directory is not exposed. A loaded font is selected automatically. Remote URLs
-must point to font files, not stylesheets, and depend on browser connectivity,
-CORS, HTTPS/mixed-content rules, and CSP. See the
-[font reference](man/ttyd.man.md#custom-font) for formats, preference precedence,
-fallback, and weight/style limits.
+See the [font reference](man/ttyd.man.md#custom-font) for supported formats,
+authentication and configuration details.
 
 ## Mobile installed app
 
@@ -224,3 +198,13 @@ Modern browsers are supported; see the
 See the [build guide](docs/building.md), [end-to-end tests](tests/README.md),
 [release procedures](docs/releasing.md), and [project history](docs/history.md)
 for contributor and maintainer information.
+
+### Agent-assisted development
+
+Development uses Claude Code and OpenAI Codex/ChatGPT to assist with code
+analysis, implementation, testing and documentation. These tools support
+engineering decisions; they do not replace technical judgment or maintainer
+responsibility.
+
+Agent-assisted contributions follow the same review, behavioral verification,
+security and compatibility requirements as other changes.

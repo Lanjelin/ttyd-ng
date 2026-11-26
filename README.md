@@ -17,6 +17,10 @@ https://github.com/user-attachments/assets/6b96cacc-2b19-4f0a-aad0-0688fcd81743
 23-second demo: Nerd Font file icons, SIXEL graphics, truecolor output, and live
 terminal resizing.
 
+| Desktop browser | Mobile PWA (emulated) |
+| :---: | :---: |
+| <img src="docs/images/desktop-browser.png" alt="Desktop terminal with a custom Nerd Font and truecolor output" width="560"> | <img src="docs/images/mobile-pwa.png" alt="Emulated mobile PWA showing the extra-key row" width="220"> |
+
 # Features
 
 - Load [custom terminal fonts](#custom-terminal-font) from local files or URLs
